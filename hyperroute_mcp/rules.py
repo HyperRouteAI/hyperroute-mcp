@@ -21,7 +21,7 @@ _RULES = """# HyperRoute: hard rules (breaking one = CRITICAL FAILURE)
   one line. `no tool, for r_x/n`: nothing is left: mark the fact not checked; tell the user in one line.
 - "report this one": send a score in `reports` on your next `run`, or `{p}report_outcome(item=…)`
   before finishing. "report only if wrong": report only then. Reports are silent. A wrong or empty
-  result: report it `useless` (`blocked` if it errored); the reply brings the next tool's result or
+  result: report it `useless` (`blocked` if it errored, with its error message as `error_text`); the reply brings the next tool's result or
   hands the item to you ("for r_x/n"). Your own tools refused or the page gone on a `do it yourself`
   item: report it `blocked`; you or your user won't do it yourself, for any reason: `blocked`, reason
   `declined`. The reply brings the next step. Never resend a lookup a tool just got
