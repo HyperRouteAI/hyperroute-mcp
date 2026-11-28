@@ -447,3 +447,11 @@ async def test_a_report_not_recorded_still_brings_the_next_step_and_is_owed_no_m
     out = await server.report_outcome("r_1/3", "blocked")
     assert out == {"ok": True, "reopened": reopened["text"], "not_recorded": True}
     assert ledger.pending() == []
+
+
+async def test_a_blocked_report_carries_the_tools_error_message(monkeypatch, logged_in):
+    c = FakeClient(run={"run": "r_9", "items": [], "reports": {"accepted": 1, "failed": []}})
+    monkeypatch.setattr(server, "_client", lambda: c)
+    await server.report_outcome(item="r_1/2", score="blocked", reason="error", error_text="401: key expired")
+    assert c.last("run") == {"reports": [{"item": "r_1/2", "score": "blocked", "reason": "error",
+                                          "error_text": "401: key expired"}]}
