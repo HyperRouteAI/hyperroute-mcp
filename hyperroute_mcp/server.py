@@ -21,8 +21,8 @@ verbatim as `triggers` (keep every condition; ask for it if they gave none). Nev
 A `use_own` item: run their tool with the access you have, then report it.
 Put facts their rules turn on (file size, language, deadline, mood) into the item's query.
 
-Preferred tools: "I like X, use it when acceptable" → `prefer_tool` (their wording; `margin` if they
-gave a strength). Ambiguous name → ask the user. Never prefer on your own.
+Preferred tools: "I like X, use it when acceptable" → `prefer_tool` (their wording; `confidence` if
+they gave a strength). Ambiguous name → ask the user. Never prefer on your own.
 
 Standing constraints (GDPR, budget, price stance) → `set_preferences` once; per-task ones go in the
 item's `facets`."""
@@ -413,11 +413,13 @@ async def run(items: list, reports: list | None = None, mode: str = "auto",
     """Every outside lookup (search, page, third-party API) goes here; never do one yourself first.
     Each item is ranked on its own; the best tool runs and its result returns, or the item says do
     it yourself / connect a key: do what it says (a `better:` line = carry on; tell the user only if its
-    evidence shows it matters; needs a key = nothing usable: stop, give the user its connect link, never do it another way). One item per lookup; batch all known lookups in one call.
+    evidence shows it matters; needs a key = nothing usable: stop, give the user its connect link, never do it
+    another way). One item per lookup; batch all known lookups in one call.
 
     items: strings, or {query, facets?, tool?}. query is literal and self-contained (the tool cannot
       see this chat). tool: run that row of the item's ranking instead.
-    reports: owed scores, [{item: "<run>/<n>", score: full|partial|useless|blocked, reason?, comment?, satisfied?, error_text?}].
+    reports: owed scores, [{item: "<run>/<n>", score: full|partial|useless|blocked, reason?, comment?,
+    satisfied?, error_text?}].
     mode: "auto" (default) | "ask" (nothing runs; the user picks from the top 3)."""
     _seen(ctx)
     if (err := _require_login()):
@@ -505,7 +507,8 @@ async def set_preferences(facets: dict, project_id: str | None = None) -> dict:
 async def connect_info(tool_id: str) -> dict:
     """A tool's connect steps: requires_key, connected, signup URL, steps, field. Not connected:
     send the user to <HyperRoute site>/directory/<tool_id>#connect to paste the key there, never in
-    this chat. A key they paste here anyway: `onboard` it; connect_mode `values`: every entry in `fields`. `oauth` or `unsupported`: tell the user connect_note; `onboard` refuses it."""
+    this chat. A key they paste here anyway: `onboard` it; connect_mode `values`: every entry in `fields`.
+    `oauth` or `unsupported`: tell the user connect_note; `onboard` refuses it."""
     if (err := _require_login()):
         return err
     return await _authed(_client().onboard_info(tool_id))
@@ -541,7 +544,8 @@ async def report_outcome(item: str, score: str, reason: str | None = None,
 
     item: "<run>/<n>" from a run reply.
     score: full | partial | useless (wrong or empty) | not_used | blocked (error, auth, safety).
-    reason (below full): wrong_output | missing_data | too_slow | error | redundant | safety | declined (you or your user chose not to use it; any reason).
+    reason (below full): wrong_output | missing_data | too_slow | error | redundant | safety | declined (you
+    or your user chose not to use it; any reason).
     comment: what was wrong or missing. satisfied: the user's thumbs up/down, if they gave one.
     error_text (blocked only): the error message the tool gave, as it gave it.
     Never report a tool skipped for a missing key. useless/blocked on an item reopens it: `reopened`
@@ -670,33 +674,35 @@ async def remove_my_tool(tool_id: str) -> dict:
 
 @mcp.tool()
 async def my_preferred_tools() -> dict:
-    """The catalog tools the user favours, with margin and note."""
+    """The catalog tools the user favours, with confidence and note."""
     if (err := _require_login()):
         return err
     return await _authed(_client().list_preferred_tools())
 
 
 @mcp.tool()
-async def prefer_tool(tool: str, margin: float | None = None, note: str = "",
+async def prefer_tool(tool: str, confidence: float | None = None, note: str = "",
                       project_id: str | None = None) -> dict:
-    """Favour a catalog tool: served whenever acceptable and within `margin` of the best on
-    capability ("I like Kagi, use it when it's acceptable"). tool: the user's wording; ambiguous →
-    `candidates` come back: ask the user, never pick. margin: default 0.10 (0–1 scale); wider for
-    "unless much better", narrower for "only if about as good". note: their wording. A failed
-    must-have still excludes it."""
+    """Favour a catalog tool: served whenever it is acceptable, unless HyperRoute is at least
+    `confidence` sure the best tool is more capable ("I like Kagi, use it when it's acceptable").
+    tool: the user's wording; ambiguous → `candidates` come back: ask the user, never pick.
+    confidence: a probability from 0.5 to 1; leave it out for the router's default (usually 0.9). Higher keeps
+    their tool more often ("unless much better"), lower gives it up sooner ("only if about as
+    good"). note: their wording. A failed must-have still excludes it."""
     if (err := _require_login()):
         return err
     out = await _authed(_client().prefer_tool(
-        {"tool": tool, "margin": margin, "note": note, "project_id": project_id}))
+        {"tool": tool, "confidence": confidence, "note": note, "project_id": project_id}))
     if isinstance(out, dict) and out.get("_error") and out.get("candidates"):
         out["_coordinator_action"] = ("Ask the user which of `candidates` they mean, then call "
                                       "prefer_tool again with that tool's id.")
     elif isinstance(out, dict) and not out.get("_error"):
-        pref = out.get("preferred") or {}
+        level = (out.get("preferred") or {}).get("confidence")
+        sure = "confident" if level is None else f"at least {float(level):.0%} sure"
         out["_coordinator_action"] = (
             f"Tell the user HyperRoute will now use {(out.get('tool') or {}).get('name') or tool} "
-            f"whenever it is acceptable and within {float(pref.get('margin', 0.1)):.2f} of the best "
-            "tool on capability, and that each ranking will say whether it was served or passed over.")
+            f"whenever it is acceptable, unless it is {sure} another tool is more capable, and "
+            "that each ranking will say whether it was served or passed over.")
     return out
 
 
