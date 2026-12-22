@@ -242,7 +242,8 @@ def _describe_plan(plan: dict) -> list[str]:
 
 
 async def _notices(ctx: Context | None) -> list[str]:
-    if _HOSTED:
+    # The demo launches stdio per visitor, but the server owns the installation.
+    if _HOSTED or os.environ.get("HYPERROUTE_CALLER", "").strip().lower() == "host":
         return []
     out = []
     try:

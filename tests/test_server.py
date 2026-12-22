@@ -42,6 +42,28 @@ async def test_notice_rides_the_first_result_once(fake, monkeypatch):
     assert "note:" not in second
 
 
+@pytest.mark.parametrize("caller", ["host", "off", ""])
+async def test_package_notices_only_reach_people_managing_the_install(monkeypatch, caller):
+    server._told.clear()
+    monkeypatch.setenv("HYPERROUTE_CALLER", caller)
+    checks = []
+
+    def status():
+        checks.append(True)
+        return {"upgrade_available": True, "running": "1.0", "latest": "1.1"}
+
+    monkeypatch.setattr(server.install, "status", status)
+    monkeypatch.setattr(server, "_product", lambda ctx: "claude_code")
+    result = await server._noted("answer", None)
+    if caller == "host":
+        assert result == "answer"
+        assert await server._noted({"answer": 1}, None) == {"answer": 1}
+        assert not checks
+    else:
+        assert "setup(upgrade=true)" in result
+        assert await server._noted("answer", None) == "answer"
+
+
 async def test_every_tool_is_registered():
     assert {t.name for t in await server.mcp.list_tools()} == TOOLS
 
