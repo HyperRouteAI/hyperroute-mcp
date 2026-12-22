@@ -73,7 +73,7 @@ which coordinator launched it and declares it; `session_info` shows what it reso
 | `get_preferences` / `set_preferences` | Preferences applied to every route, and every facet you can set. |
 | `console` | History, connected keys, tools, stats. |
 | `my_tools` / `declare_my_tool` / `update_my_tool` / `remove_my_tool` | Tools you already have, when to use them, and how they did. |
-| `my_preferred_tools` / `prefer_tool` / `unprefer_tool` | Catalog tools you favour. |
+| `my_preferred_tools` / `prefer_tool` / `unprefer_tool` | Catalog tools you favour. A favoured tool is served whenever it is acceptable, unless HyperRoute is at least `confidence` sure (0.5 to 1; the default is usually 0.9) that the best tool is more capable. |
 | `session_info` | Connection, login and versions. |
 | `setup` | Set up, check, upgrade or remove (local only). |
 | `use_token` / `login` | Log in (local only). |

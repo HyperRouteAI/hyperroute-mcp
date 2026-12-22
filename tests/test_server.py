@@ -275,9 +275,17 @@ async def test_preferred_tool_verbs_require_login(fake, monkeypatch):
 async def test_prefer_sends_the_users_wording_and_tells_the_agent_what_to_say(fake, logged_in):
     out = await server.prefer_tool("Kagi", note="I like it")
     sent = fake.last("prefer_tool")
-    assert sent["tool"] == "Kagi" and sent["note"] == "I like it" and sent["margin"] is None
+    assert sent["tool"] == "Kagi" and sent["note"] == "I like it" and sent["confidence"] is None
     assert "whenever it is acceptable" in out["_coordinator_action"]
-    assert "0.10" in out["_coordinator_action"]
+    assert "unless it is confident" in out["_coordinator_action"]
+
+
+async def test_prefer_passes_a_stated_confidence_through(fake, logged_in):
+    fake.answers["prefer_tool"] = {"preferred": {"tool_id": "kagi_search", "confidence": 0.95},
+                                   "tool": {"id": "kagi_search", "name": "Kagi Search"}}
+    out = await server.prefer_tool("Kagi", confidence=0.95)
+    assert fake.last("prefer_tool")["confidence"] == 0.95
+    assert "at least 95% sure" in out["_coordinator_action"]
 
 
 async def test_an_ambiguous_name_is_handed_back_to_ask_not_guessed(logged_in, monkeypatch):
@@ -298,7 +306,7 @@ async def test_unprefer_and_list(fake, logged_in):
 
 async def test_instructions_teach_preferring_and_the_passed_over_line():
     text = server._INSTRUCTIONS
-    assert "prefer_tool" in text and "Never prefer on your own" in text and "margin" in text
+    assert "prefer_tool" in text and "Never prefer on your own" in text and "confidence" in text
 
 
 async def test_setup_plans_then_removes(fake, logged_in, monkeypatch, tmp_path):

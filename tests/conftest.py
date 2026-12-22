@@ -119,7 +119,7 @@ class FakeClient:
     async def prefer_tool(self, payload):
         self._record("prefer_tool", payload)
         return self.answers.get("prefer_tool", {
-            "preferred": {"tool_id": "kagi_search", "margin": payload.get("margin") or 0.1,
+            "preferred": {"tool_id": "kagi_search", "confidence": payload.get("confidence"),
                           "note": payload.get("note") or "", "name": "Kagi Search"},
             "tool": {"id": "kagi_search", "name": "Kagi Search"}})
 

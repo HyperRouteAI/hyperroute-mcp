@@ -17,11 +17,13 @@ _RULES = """# HyperRoute: hard rules (breaking one = CRITICAL FAILURE)
   with what the item says; tell the user only if its evidence call shows it matters for this task.
   `better: we are out of tools`: tell the user in one line.
   `needs a key` (nothing you have can do it): STOP that item: give the user its connect link (they
-  paste the key there, never in this chat), resend the item when they say it's done; do not do it another way. `no tool` / `no tested tool` do it yourself or pick a listed tool; tell the user in
+  paste the key there, never in this chat), resend the item when they say it's done; do not do it another way.
+  `no tool` / `no tested tool` do it yourself or pick a listed tool; tell the user in
   one line. `no tool, for r_x/n`: nothing is left: mark the fact not checked; tell the user in one line.
 - "report this one": send a score in `reports` on your next `run`, or `{p}report_outcome(item=…)`
   before finishing. "report only if wrong": report only then. Reports are silent. A wrong or empty
-  result: report it `useless` (`blocked` if it errored, with its error message as `error_text`); the reply brings the next tool's result or
+  result: report it `useless` (`blocked` if it errored, with its error message as `error_text`); the reply
+  brings the next tool's result or
   hands the item to you ("for r_x/n"). Your own tools refused or the page gone on a `do it yourself`
   item: report it `blocked`; you or your user won't do it yourself, for any reason: `blocked`, reason
   `declined`. The reply brings the next step. Never resend a lookup a tool just got
